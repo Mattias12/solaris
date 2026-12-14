@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>Solaris · Solar System Explorer</title>
+  <link rel="stylesheet" href="style.css" />
+  <canvas
+    id="space"
+    aria-label="Solar system. Drag to rotate and scroll to zoom."
+  ></canvas>
+  <header>
+    <svg viewBox="0 0 48 48" width="44" height="44">
+      <circle cx="24" cy="24" r="14" stroke="currentColor" />
+      <ellipse
+        cx="24"
+        cy="24"
+        rx="24"
+        ry="7"
+        transform="rotate(-34 24 24)"
+        stroke="currentColor"
+      />
+      <circle cx="24" cy="24" r="6" fill="currentColor" /></svg
+    >SOLARIS
+  </header>
+  <div id="tools" class="row">
+    <button id="settings">View</button
+    ><button id="help" title="About Solaris"></button
+    ><button id="full" title="Fullscreen"></button>
+  </div>
+  <div id="zoom" class="glass">
+    <button id="plus" title="Zoom in"></button
+    ><button id="minus" title="Zoom out"></button
+    ><button id="reset" title="Reset camera"></button>
+  </div>
+  <section id="views" class="glass" hidden>
+    <b>View settings</b
+    ><label>Orbit paths<input id="paths" type="checkbox" checked /></label
+    ><label>Labels<input id="labels" type="checkbox" checked /></label
+    ><label>Asteroid belt<input id="belt" type="checkbox" checked /></label
+    ><label>True orbital distances<input id="scale" type="checkbox" /></label
+    ><small>Body sizes are enlarged for visibility.</small>
+  </section>
+  <section id="about" class="glass" hidden>
+    <button class="close">×</button><b>Exploring Solaris</b>
+    <p>
+      Drag to orbit. Scroll or pinch to zoom. Select a body to inspect it. Press
+      Space to play or pause and Escape to return.
+    </p>
+    <p>
+      Dates use UTC. Positions approximate
+      <a href="https://ssd.jpl.nasa.gov/planets/approx_pos.html" target="_blank"
+        >NASA JPL’s Keplerian model</a
+      >
+      for 1800–2050, using the Earth–Moon barycenter for Earth.
+    </p>
+    <p>
+      Orbit spacing is compressed by default. Sizes, surface orientation,
+      shading and the asteroid belt are illustrative.
+    </p>
+    <small
+      >Textures adapted from
+      <a href="https://www.solarsystemscope.com/textures/" target="_blank"
+        >Solar System Scope</a
+      >
+      ·
+      <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank"
+        >CC BY 4.0</a
+      ></small
+    >
+  </section>
+  <section id="details" class="glass" hidden></section>
+  <footer>
+    <div id="time" class="row glass">
+      <button id="date">
+        <span></span
+        ><input
+          type="date"
+          id="day"
+          min="1800-01-01"
+          max="2050-12-31"
+          aria-label="Simulation date"
+        /></button
+      ><button id="today">Today</button><i></i
+      ><button id="back" title="Slower"></button
+      ><button id="play" title="Play"></button
+      ><button id="forward" title="Faster"></button
+      ><button id="speed" title="Change speed"></button>
+    </div>
+    <nav class="row glass"></nav>
+  </footer>
+  <script src="orbits.js"></script>
+  <script src="app.js"></script>
+</html>
