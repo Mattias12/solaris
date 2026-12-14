@@ -43,6 +43,13 @@ const imgs = names.map((name, i) => {
 // Orthographic sphere with inverse texture mapping in inspection mode.
 let longitude = 0,
   latitude = 0;
+// Screen-to-body transform. Its second row is the projected south pole.
+function initialSaturn() {
+  return new DOMMatrix()
+    .rotateAxisAngle(1, 0, 0, Math.asin(0.33) / rad)
+    .rotate(0, 0, 0.33 / rad);
+}
+let saturn = initialSaturn();
 const surfaces = new Map();
 function sphere(i) {
   if (!surfaces.has(i)) {
@@ -60,13 +67,14 @@ function sphere(i) {
   }
   let surface = surfaces.get(i);
   if (!surface.pixels) return imgs[i];
-  let key = longitude + "," + latitude;
+  let key = i === 6 ? saturn.toString() : longitude + "," + latitude;
   if (surface.key === key) return surface.canvas;
   let ctx = document.createElement("canvas").getContext("2d");
   ctx.canvas.width = ctx.canvas.height = 600;
   let frame = ctx.createImageData(600, 600),
     a = cos(latitude),
     b = sin(latitude);
+  const [xx, yx, zx, , xy, yy, zy, , xz, yz, zz] = saturn.toFloat64Array();
   for (let j = 0; j < 600; j++)
     for (let k = 0; k < 600; k++) {
       let x = (k - 299.5) / 300,
@@ -74,14 +82,14 @@ function sphere(i) {
         z = 1 - x * x - y * y;
       if (z <= 0) continue;
       z = Math.sqrt(z);
+      const X = i === 6 ? xx * x + xy * y + xz * z : x,
+        Y = i === 6 ? yx * x + yy * y + yz * z : y * a + z * b,
+        Z = i === 6 ? zx * x + zy * y + zz * z : z * a - y * b;
       let u =
         Math.floor(
-          (Math.atan2(x, z * a - y * b) + longitude) * 163 +
-            (i === 3 ? 535 : 512),
+          (Math.atan2(X, Z) + longitude) * 163 + (i === 3 ? 535 : 512),
         ) & 1023;
-      let v = Math.floor(
-        Math.asin(Math.max(-1, Math.min(1, y * a + z * b))) * 162 + 256,
-      );
+      let v = Math.floor(Math.asin(Math.max(-1, Math.min(1, Y))) * 162 + 256);
       let offset = 4 * (j * 600 + k),
         p = 4 * (1024 * v + u);
       let light =
@@ -100,7 +108,20 @@ function sphere(i) {
 function body(ctx, i, x, y, r) {
   ctx.save();
   ctx.translate(x, y);
-  ctx.rotate(i === 6 ? -0.33 : i === 5 ? 0.15 : 0);
+  const inspecting = ctx === c && focusIndex === 6;
+  let angle = -0.33,
+    opening = -0.33;
+  if (i === 6 && ctx === c) {
+    const pose = inspecting
+      ? saturn
+      : initialSaturn()
+          .rotateAxisAngle(0, 1, 0, (h - 0.28) / rad)
+          .rotateAxisAngle(1, 0, 0, (0.512 - tilt) / rad);
+    angle = Math.atan2(-pose.m12, pose.m22);
+    opening = pose.m32;
+  }
+  if (i === 5) ctx.rotate(0.15);
+  if (i === 6 && !inspecting) ctx.rotate(angle);
   if (!i) {
     let g = ctx.createRadialGradient(0, 0, r * 0.93, 0, 0, r * 3.9);
     ["#ffdf87", "#ff9a26aa", "#fe690435", "#ff660010", "#ff660000"].forEach(
@@ -112,7 +133,15 @@ function body(ctx, i, x, y, r) {
   function rings(a) {
     for (let j = 120; j < 224; j++) {
       ctx.beginPath();
-      ctx.ellipse(0, 0, (r * j) / 100, r * j * 0.0033, 0, a, a + Math.PI);
+      ctx.ellipse(
+        0,
+        0,
+        (r * j) / 100,
+        ((r * j) / 100) * Math.abs(opening),
+        inspecting ? angle : 0,
+        a,
+        a + Math.PI,
+      );
       ctx.strokeStyle =
         "rgba(234,211,174," +
         ((j > 192 && j < 201 ? 0.05 : j < 150 ? 0.16 : j > 200 ? 0.46 : 0.79) +
@@ -122,7 +151,7 @@ function body(ctx, i, x, y, r) {
       ctx.stroke();
     }
   }
-  if (i === 6) rings(Math.PI);
+  if (i === 6) rings(opening > 0 ? 0 : Math.PI);
   ctx.drawImage(
     ctx === c && focusIndex === i ? sphere(i) : imgs[i],
     -r,
@@ -130,7 +159,7 @@ function body(ctx, i, x, y, r) {
     r * 2,
     r * 2,
   );
-  if (i === 6) rings(0);
+  if (i === 6) rings(opening > 0 ? Math.PI : 0);
   ctx.restore();
 }
 let W,
@@ -326,6 +355,7 @@ const facts = [
 ];
 function select(i) {
   longitude = latitude = 0;
+  if (i === 6) saturn = initialSaturn();
   focusIndex = i;
   z = i < 0 ? 1 : 4;
   if (i < 0) {
@@ -479,11 +509,15 @@ space.onpointermove = (e) => {
     dy = e.clientY - a.clientY;
   if (!drag && Math.hypot(dx, dy) < 3) return;
   drag = true;
-  if (focusIndex >= 0) {
+  if (focusIndex === 6) {
+    saturn.rotateAxisAngleSelf(dy, -dx, 0, (Math.hypot(dx, dy) * 0.007) / rad);
+  } else if (focusIndex >= 0) {
     longitude -= dx * 0.007;
     latitude = Math.max(-1.57, Math.min(1.57, latitude - dy * 0.007));
-  } else h += dx * 0.006;
-  tilt = Math.max(-1.57, Math.min(1.57, tilt + dy * 0.005));
+  } else {
+    h += dx * 0.006;
+    tilt = Math.max(-1.57, Math.min(1.57, tilt + dy * 0.005));
+  }
   touches.set(e.pointerId, e);
   draw();
 };
